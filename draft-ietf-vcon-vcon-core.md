@@ -810,8 +810,12 @@ There will then be an entry in the redacted_strings array like this:
 
 Implementations created a vCon that perform this kind of string redaction MUST include an entry in the redacted_strings array for every unique substring value they redact. A single vCon MUST NOT have more than 99999 such substrings redacted, to provide an upper bound on the integer value and to allow bounded regex parsing.
 
-Furthermore, a processor of the VCON MUST validate that - for each instance of the regular expression "__REDACTED_REF_\d{1,5}$" it finds in the vCon,  there is a corresponding entry in the redacted_strings array whose ref value matches the reference digit sequence.
-If there is no match, then it means the substring was not actually redacted, and the literal substring value is actually whatever matched "__REDACTED_REF_\d{1,5}$" for that reference ID.
+A reference can appear anywhere within a string value, not only at its end; for example, "sip:__REDACTED_REF_2@example.com" redacts only the user part of a URI.
+A reference is the text "__REDACTED_REF_" followed by one to five decimal digits that are not followed by a further digit.
+Expressed as a regular expression, a reference is the first part, "__REDACTED_REF_([0-9]{1,5})", of a match of "__REDACTED_REF_([0-9]{1,5})([^0-9]|$)" anywhere in a string value.
+The digits are the reference number; a sequence of six or more digits is not a reference.
+Furthermore, a processor of the VCON MUST validate that - for each reference it finds in a string value of the vCon, there is a corresponding entry in the redacted_strings array whose ref value matches the reference digit sequence.
+If there is no match, then it means the substring was not actually redacted, and the literal substring value is actually the text of that reference.
 This can happen if a user were to literally type a chat message or email like, "Yeah I'm going to try to break vcon by typing __REDACTED_REF_3 hah hah hah!".
 
 This redaction technique allows vCon to have a way of redacting information from strings anywhere, including future extensions to vCon. This means, unless an extension might convey sensitive information in a way for which string redaction is insufficient, it will not need any specific redaction capability defined.
