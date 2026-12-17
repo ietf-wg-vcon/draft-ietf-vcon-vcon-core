@@ -229,3 +229,8 @@ www
 xfer
 xhtml
 XXXX
+bcp
+jwa
+pkix
+decrypting
+verifier

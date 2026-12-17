@@ -74,6 +74,8 @@ normative:
 
   JWE: RFC7516
 
+  JWA: RFC7518
+
   MAILTO: RFC6068
 
   MEDIATYPE: RFC6838
@@ -83,6 +85,8 @@ normative:
   PASSporT: RFC8225
 
   PIDF-LO: RFC5491
+
+  PKIX: RFC5280
 
   SESSION-ID: RFC7989
 
@@ -106,6 +110,8 @@ informative:
     org: International Organization for Standardization
 
   JWT: RFC7519
+
+  JWT-BCP: RFC8725
 
   RFC8126:
 
@@ -2232,14 +2238,14 @@ The string value of signature is the Base64Url encoded JWS Signature as defined 
 
 The Header Object and its contents are defined in section 4 of [JWS].
 The Header Object for a signed vCon MUST include at least one of x5c or x5u.
-The alg parameter MUST be present in either the JWS Protected Header or the Header Object.
-The alg parameter SHOULD be present in the JWS Protected Header so that it is integrity protected.
+The alg parameter MUST be present in the JWS Protected Header so that it is integrity protected, and MUST NOT be present in the Header Object.
 The alg parameter MUST NOT have the value "none".
+A verifier MUST check that the alg value is one it is configured to accept and that it is consistent with the type of the public key in the signer's certificate, and MUST reject the signature otherwise (see Section 3.1 of [JWT-BCP]).
 As defined in section 7.2.1 of [JWS], a header parameter MUST NOT be present in both the JWS Protected Header and the Header Object.
 The x5c or x5u requirement makes the management and use of vCons easier, allowing the certificate chain to be found as the vCon is moved.
 Other header parameters defined for [JWS] MAY be present in the Header Object.
 
-* alg: "String" (MUST be present here or in the JWS Protected Header)
+* alg: "String" (MUST be present in the JWS Protected Header, not here)
 
 The string value of alg is defined in section 4.1.1 of [JWS].  For a signed vCon this value SHOULD be "RS256" to maximize interoperability.
 
@@ -2251,11 +2257,16 @@ The array of string values for x5c are defined in section 4.1.6 of [JWS].
 
 The string value of x5u MUST contain an [HTTPS] URL as defined in section 4.1.5 of [JWS].
 
+A verifier MUST validate the certificate chain carried in x5c, or retrieved from x5u, to a trust anchor that the verifier has been configured to trust, using the path validation procedure of Section 6 of [PKIX].
+A certificate MUST NOT be treated as trusted only because it is carried in, or referenced by, the vCon.
+The signature MUST be verified using the public key of the end-entity certificate of the validated chain.
+
 * uuid: "String" (SHOULD be provided)
 
 The string value of the UUID for the vCon contained in the payload parameter.
 This is added for convenience to not require verification of the signed vCon to get it's UUID.
-When the vCon is verified, the value of this uuid parameter SHOULD be verified against the UUID in the signed vCon.
+The uuid parameter is not integrity protected by the signature.
+When it is present and the vCon is verified, the value of this uuid parameter MUST be compared with the uuid in the signed vCon, and the signed vCon MUST be rejected if they differ.
 
 ### Long Term Archiving of Signed vCons
 
@@ -2331,7 +2342,8 @@ The string value of alg is defined in section 4.1.1 of [JWE].
 
 The string value of the UUID for the vCon contained in the ciphertext parameter.
 This is provided for identification of the encrypted vCon without the need of the key to decrypt the vCon.
-The value of this uuid parameter SHOULD be verified when the vCon is decrypted.
+The Unprotected Object is not integrity protected.
+When the uuid parameter is present and the vCon is decrypted, its value MUST be compared with the uuid in the decrypted signed vCon, and the encrypted vCon MUST be rejected if they differ.
 
 Other header parameters defined for [JWE] MAY be present.
 
@@ -2349,7 +2361,8 @@ The string value of encrypted_key is defined in section 7.2.1 of [JWE].
 
 * alg: "String" (MUST be present here, in the Unprotected Object or in the JWE Protected Header)
 
-The string value of alg SHOULD be "RSA-OAEP".
+The string value of alg SHOULD be "RSA-OAEP-256" as defined in section 4.3 of [JWA].
+Implementations SHOULD also accept "RSA-OAEP" when decrypting, for compatibility with vCons encrypted following earlier versions of this document.
 
 Other header parameters defined for [JWE] MAY be present.
 
